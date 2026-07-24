@@ -1,0 +1,6 @@
+paramiko==4.0.0
+psycopg[binary]==3.3.4
+python-dotenv==1.2.2
+boto3==1.43.46
+typing-extensions==4.15.0
+tzdata==2026.1

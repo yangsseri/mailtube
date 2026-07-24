@@ -1,0 +1,107 @@
+{% extends "mailarchive/base.html" %}
+{% block title %}{{ message.subject|default:'메일 상세' }} | KSNET Mail Archive{% endblock %}
+{% block content %}
+<div class="detail-nav"><a href="javascript:history.back()">← 검색 결과로 돌아가기</a></div>
+<section class="message-card">
+  <div class="message-header">
+    <div>
+      <div class="message-badges">
+        {% if message.mail_direction == 'sent' %}<span class="badge badge-sent">송신</span>{% elif message.mail_direction == 'received' %}<span class="badge badge-received">수신</span>{% else %}<span class="badge badge-unknown">미분류</span>{% endif %}
+        {% if message.is_internal %}<span class="badge badge-neutral">사내</span>{% else %}<span class="badge badge-neutral">외부</span>{% endif %}
+      </div>
+      <h1>{{ message.subject|default:'(제목 없음)' }}</h1>
+    </div>
+    <div class="detail-actions">
+      <button class="button button-secondary" type="button" onclick="window.print()">인쇄</button>
+      {% if eml_available %}<a class="button button-primary" href="{% url 'mailarchive:download_eml' message.id %}">원본 EML 다운로드</a>{% endif %}
+    </div>
+  </div>
+  <dl class="message-meta">
+    <div><dt>직원</dt><dd>{{ message.employee_name|default:'-' }} / {{ message.employee_number|default:'-' }} / {{ message.mailbox_address|default:'-' }}</dd></div>
+    <div><dt>발신</dt><dd>{{ address_display.from|join:', '|default:'-' }}</dd></div>
+    <div><dt>수신</dt><dd>{{ address_display.to|join:', '|default:'-' }}</dd></div>
+    <div><dt>참조</dt><dd>{{ address_display.cc|join:', '|default:'-' }}</dd></div>
+    {% if message.mail_bcc %}<div><dt>숨은참조</dt><dd>{{ address_display.bcc|join:', ' }}</dd></div>{% endif %}
+    <div><dt>메일 일시</dt><dd>{{ message.display_mail_at|date:"Y-m-d H:i:s"|default:'-' }}</dd></div>
+    <div><dt>Message-ID</dt><dd>{{ message.message_id|default:'-' }}</dd></div>
+  </dl>
+</section>
+
+<section class="content-card">
+  <div class="section-title"><h2>첨부파일</h2><span>{{ attachments|length }}개</span></div>
+  <div class="attachment-list">
+    {% for a in attachments %}
+      <div class="attachment-item attachment-item-wrap">
+        <span class="file-icon">↓</span>
+        <span class="attachment-info"><strong>{{ a.filename|default:'첨부파일' }}</strong><small>{{ a.content_type }} · {{ a.size_bytes|filesizeformat }}</small></span>
+        <span class="attachment-actions">
+          {% if a.content_type == 'application/pdf' or a.content_type|slice:':6' == 'image/' or a.content_type|slice:':5' == 'text/' %}<a class="mini-button" target="_blank" rel="noopener" href="{% url 'mailarchive:preview_attachment' message.id a.id %}">미리보기</a>{% endif %}
+          <a class="mini-button primary" href="{% url 'mailarchive:download_attachment' message.id a.id %}">다운로드</a>
+        </span>
+      </div>
+    {% empty %}<p class="muted">첨부파일이 없습니다.</p>{% endfor %}
+  </div>
+</section>
+
+{% if inline_attachments %}
+<section class="content-card inline-assets-card">
+  <details>
+    <summary>본문 포함 이미지 {{ inline_attachments|length }}개 보기</summary>
+    <div class="attachment-list inline-assets-list">
+      {% for a in inline_attachments %}
+      <div class="attachment-item attachment-item-wrap">
+        <span class="file-icon">▧</span>
+        <span class="attachment-info"><strong>{{ a.filename|default:'본문 이미지' }}</strong><small>{{ a.content_type }} · {{ a.size_bytes|filesizeformat }}</small></span>
+        <span class="attachment-actions"><a class="mini-button" target="_blank" rel="noopener" href="{% url 'mailarchive:preview_attachment' message.id a.id %}">원본 보기</a></span>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+</section>
+{% endif %}
+
+<section class="content-card mail-content-card">
+  <div class="section-title section-title-tabs">
+    <h2>메일 본문</h2>
+    {% if keyword %}<span class="keyword-chip">검색어: {{ keyword }}</span>{% endif %}
+  </div>
+  <div class="content-tabs" role="tablist">
+    <button type="button" class="content-tab active" data-tab="html" role="tab">내용</button>
+    <button type="button" class="content-tab" data-tab="text" role="tab">텍스트 본문</button>
+    <button type="button" class="content-tab" data-tab="headers" role="tab">메일 헤더</button>
+    {% if eml_available %}<button type="button" class="content-tab" data-tab="mime" role="tab">MIME 원문</button>{% endif %}
+  </div>
+
+  <div class="tab-panel active" data-panel="html">
+    {% if body_html_available %}
+      <div class="html-notice"><span>메일의 표·서식·본문 구조는 원본에 가깝게 표시하며, 외부 URL 이미지만 차단합니다. CID 및 본문 포함 이미지는 내부 경로로 표시됩니다.</span></div>
+      <iframe class="mail-html-frame" title="HTML 메일 본문" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" id="mailHtmlFrame" src="{% url 'mailarchive:body_html' message.id %}{% if keyword %}?q={{ keyword|urlencode }}{% endif %}"></iframe>
+    {% else %}
+      <div class="message-body empty-body">HTML 본문이 없어 텍스트 본문을 확인해 주세요.</div>
+    {% endif %}
+  </div>
+  <div class="tab-panel" data-panel="text">
+    <div class="message-body text-body">{{ body_text|default:'텍스트 본문이 없습니다.'|linebreaksbr }}</div>
+  </div>
+  <div class="tab-panel" data-panel="headers">
+    <div class="header-table-wrap">
+      <table class="header-table"><tbody>
+      {% for name, value in headers %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% empty %}<tr><td>원본 EML을 찾지 못해 헤더를 표시할 수 없습니다.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+  {% if eml_available %}
+  <div class="tab-panel" data-panel="mime">
+    <div class="mime-toolbar"><a class="mini-button" target="_blank" rel="noopener" href="{% url 'mailarchive:mime_source' message.id %}">새 창에서 전체 원문 보기</a></div>
+    <iframe class="mime-frame" title="MIME 원문" sandbox src="{% url 'mailarchive:mime_source' message.id %}"></iframe>
+  </div>
+  {% endif %}
+</section>
+
+{% if thread %}
+<section class="content-card">
+  <div class="section-title"><h2>관련 메일 대화</h2></div>
+  <ul class="thread-list">{% for t in thread %}<li><a href="{% url 'mailarchive:detail' t.id %}"><time>{{ t.display_mail_at|date:"Y-m-d H:i" }}</time><span>{{ t.subject|default:'(제목 없음)' }}</span></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

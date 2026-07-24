@@ -1,0 +1,52 @@
+{% extends "mailarchive/base.html" %}
+{% block title %}감사로그 | KSNET Mail Archive{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <h1>감사로그</h1>
+      <p>로그인, 검색, 메일 열람, 원문·첨부파일 조회 및 다운로드 이력을 조회합니다.</p>
+    </div>
+  </div>
+  <form method="get" class="search-form">
+    <div class="filter-grid">
+      <label>사용자<input type="text" name="username" value="{{ filters.username }}" placeholder="계정"></label>
+      <label>동작<select name="action"><option value="">전체</option>{% for item in actions %}<option value="{{ item }}" {% if filters.action == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      <label>결과<select name="result"><option value="">전체</option><option value="SUCCESS" {% if filters.result == 'SUCCESS' %}selected{% endif %}>SUCCESS</option><option value="FAILURE" {% if filters.result == 'FAILURE' %}selected{% endif %}>FAILURE</option></select></label>
+      <label>시작일<input type="date" name="from_date" value="{{ filters.from_date }}"></label>
+      <label>종료일<input type="date" name="to_date" value="{{ filters.to_date }}"></label>
+      <label>페이지 크기<select name="page_size">{% for size in page_size_options %}<option value="{{ size }}" {% if page_size == size %}selected{% endif %}>{{ size }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="form-actions"><button type="submit" class="primary-button">조회</button><a href="{% url 'mailarchive:audit_log' %}" class="secondary-button">초기화</a></div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="result-table">
+      <thead><tr><th>일시</th><th>사용자</th><th>동작</th><th>결과</th><th>메일 ID</th><th>첨부 ID</th><th>IP</th><th>요청</th><th>상세</th></tr></thead>
+      <tbody>
+      {% for row in page.object_list %}
+        <tr>
+          <td>{{ row.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ row.username }}</td>
+          <td><code>{{ row.action }}</code></td>
+          <td>{{ row.result }}</td>
+          <td>{% if row.message_metadata_id %}<a href="{% url 'mailarchive:detail' row.message_metadata_id %}">{{ row.message_metadata_id }}</a>{% else %}-{% endif %}</td>
+          <td>{{ row.attachment_id|default:"-" }}</td>
+          <td>{{ row.client_ip|default:"-" }}</td>
+          <td>{{ row.http_method|default:"" }} {{ row.request_path|default:"-" }}</td>
+          <td><details><summary>보기</summary><div><strong>검색/파라미터</strong><pre>{{ row.query_params }}</pre><strong>부가정보</strong><pre>{{ row.detail }}</pre><strong>User-Agent</strong><pre>{{ row.user_agent|default:"-" }}</pre></div></details></td>
+        </tr>
+      {% empty %}<tr><td colspan="9">감사로그가 없습니다.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="pagination">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">이전</a>{% endif %}
+    {% for number in page_window %}<a class="{% if number == page.number %}active{% endif %}" href="?page={{ number }}{% if query_string %}&{{ query_string }}{% endif %}">{{ number }}</a>{% endfor %}
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">다음</a>{% endif %}
+  </nav>{% endif %}
+</section>
+{% endblock %}

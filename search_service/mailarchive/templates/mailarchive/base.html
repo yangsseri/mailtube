@@ -1,0 +1,36 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}KSNET Mail Archive{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'mailarchive/css/mailarchive.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{% url 'mailarchive:search' %}">
+        <span class="brand-mark">K</span>
+        <span><strong>KSNET</strong><small>Mail Archive</small></span>
+      </a>
+      <div class="user-menu">
+        {% if request.user.is_staff %}
+          <a class="audit-link" href="{% url 'mailarchive:operations_home' %}">운영센터</a>
+          <a class="audit-link" href="{% url 'mailarchive:audit_log' %}">감사로그</a>
+        {% endif %}
+        <span>{{ request.user.get_username }}</span>
+        <form class="logout-form" action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button class="logout-button" type="submit">로그아웃</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  <main class="page-shell">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{% static 'mailarchive/js/mailarchive.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

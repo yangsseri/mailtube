@@ -1,0 +1,24 @@
+# Changed files in PostgreSQL v3
+
+- `src/mailpull/db.py`
+  - PostgreSQL/psycopg3 repository
+  - batched duplicate precheck loaded into a Python `set`
+  - automatic idempotent schema upgrade
+  - missing/failed/retry status updates
+- `src/mailpull/puller.py`
+  - DB precheck before opening remote files
+  - retry policy
+  - deleted remote file is warning + `missing`, then continues
+  - summary counters and scheduler-safe exit code
+- `src/mailpull/sftp_client.py`
+  - pre-open stat, post-download stat/size verification
+  - `.part` cleanup for missing/error cases
+- `src/mailpull/config.py`
+  - PostgreSQL DSN
+  - transfer retry and DB timeout settings
+- `.env.example`
+  - PostgreSQL port and retry settings
+- `schema_postgresql.sql`
+  - create/upgrade schema
+- `SCHEMA_UPGRADE.md`
+  - migration instructions

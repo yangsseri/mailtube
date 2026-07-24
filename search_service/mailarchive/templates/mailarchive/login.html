@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MailTube 로그인</title>
+  <link rel="stylesheet" href="{% static 'mailarchive/css/login.css' %}">
+</head>
+<body class="login-page">
+  <main class="login-stage">
+    <section class="login-panel" aria-labelledby="login-title">
+      <div class="login-brand" id="login-title">MailTube</div>
+      <p class="login-subtitle">EMAIL ARCHIVE &amp; SEARCH</p>
+
+      {% if request.GET.logged_out == '1' %}
+        <div class="login-message success" role="status">로그아웃되었습니다.</div>
+      {% endif %}
+      {% if form.errors %}
+        <div class="login-message error" role="alert">아이디 또는 비밀번호를 확인해 주세요.</div>
+      {% endif %}
+
+      <form method="post" class="login-form" autocomplete="on">
+        {% csrf_token %}
+        <div class="field-group">
+          <label for="id_username">USERNAME</label>
+          <input id="id_username" name="username" type="text" value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
+        </div>
+        <div class="field-group">
+          <label for="id_password">PASSWORD</label>
+          <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button class="login-button" type="submit">LOGIN</button>
+      </form>
+      <p class="login-help">계정 문의는 MailTube 관리자에게 연락해 주세요.</p>
+    </section>
+  </main>
+</body>
+</html>

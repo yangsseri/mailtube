@@ -1,0 +1,157 @@
+{% extends "mailarchive/base.html" %}
+{% block title %}메일 검색 | KSNET Mail Archive{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">EMAIL ARCHIVE</p>
+    <h1>메일 검색</h1>
+    <p>보관된 메일의 메타데이터와 원문을 검색합니다.</p>
+  </div>
+</section>
+
+<section class="search-card{% if has_search %} is-collapsed{% endif %}" id="searchCard">
+  <button type="button" class="search-card-toggle" id="searchToggle" aria-expanded="{% if has_search %}false{% else %}true{% endif %}" aria-controls="searchPanel">
+    <span class="toggle-title"><span class="search-icon" aria-hidden="true"></span>검색 조건</span>
+    <span class="toggle-summary">
+      {% if has_search %}현재 조건 유지 중{% else %}조건을 입력해 검색하세요{% endif %}
+      <span class="chevron" aria-hidden="true"></span>
+    </span>
+  </button>
+
+  <div class="search-panel" id="searchPanel">
+    <form method="get" id="searchForm">
+      <input type="hidden" name="page_size" value="{{ page_size }}">
+      <div class="filter-row filter-row-primary">
+        <div class="field field-transfer">
+          <label for="transferType">전송 구분</label>
+          <select id="transferType" name="transfer_type">
+            <option value=""{% if not filters.transfer_type %} selected{% endif %}>전체</option>
+            <option value="internal"{% if filters.transfer_type == 'internal' %} selected{% endif %}>사내</option>
+            <option value="external"{% if filters.transfer_type == 'external' %} selected{% endif %}>외부</option>
+          </select>
+        </div>
+
+        <div class="field field-date">
+          <label>일자</label>
+          <div class="date-range">
+            <input type="date" name="from_date" value="{{ filters.from_date }}" aria-label="시작일">
+            <span>~</span>
+            <input type="date" name="to_date" value="{{ filters.to_date }}" aria-label="종료일">
+          </div>
+        </div>
+
+        <div class="field field-employee">
+          <label for="employee">직원</label>
+          <input id="employee" name="employee" value="{{ filters.employee }}" placeholder="직원명, 사번 또는 메일계정">
+        </div>
+
+        <div class="field field-direction">
+          <label for="direction">송신/수신</label>
+          <select id="direction" name="direction">
+            <option value=""{% if not filters.direction %} selected{% endif %}>전체</option>
+            <option value="sent"{% if filters.direction == 'sent' %} selected{% endif %}>송신</option>
+            <option value="received"{% if filters.direction == 'received' %} selected{% endif %}>수신</option>
+            <option value="unknown"{% if filters.direction == 'unknown' %} selected{% endif %}>미분류</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-row filter-row-keyword">
+        <div class="field field-target">
+          <label for="keywordTarget">검색 대상</label>
+          <select id="keywordTarget" name="keyword_target">
+            <option value="subject"{% if filters.keyword_target == 'subject' %} selected{% endif %}>제목</option>
+            <option value="body"{% if filters.keyword_target == 'body' %} selected{% endif %}>본문</option>
+            <option value="attachment"{% if filters.keyword_target == 'attachment' %} selected{% endif %}>첨부파일명</option>
+          </select>
+        </div>
+        <div class="field field-keyword">
+          <label for="keyword">검색 키워드</label>
+          <input id="keyword" name="keyword" value="{{ filters.keyword }}" placeholder="검색어를 입력하세요">
+        </div>
+        <div class="search-actions">
+          <a class="button button-secondary" href="{% url 'mailarchive:search' %}">초기화</a>
+          <button class="button button-primary" type="submit"><span class="button-search-icon"></span>검색</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="results-card">
+  <div class="results-toolbar">
+    <div class="result-count">
+      <span>검색 결과</span>
+      <strong>{{ page.paginator.count|default:0 }}</strong><span>건</span>
+    </div>
+    <form method="get" class="page-size-form" id="pageSizeForm">
+      {% for key, value in request.GET.items %}
+        {% if key != 'page' and key != 'page_size' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}
+      {% endfor %}
+      <label for="pageSize">화면 표시</label>
+      <select id="pageSize" name="page_size" onchange="this.form.submit()">
+        {% for size in page_size_options %}
+          <option value="{{ size }}"{% if size == page_size %} selected{% endif %}>{{ size }}줄</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="result-table">
+      <thead>
+        <tr>
+          <th class="col-direction">송수신</th>
+          <th class="col-date">일시</th>
+          <th class="col-employee">로부터</th>
+          <th class="col-correspondent">에게</th>
+          <th>제목</th>
+          <th class="col-attachment">첨부</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in page %}
+        <tr>
+          <td>
+            {% if m.mail_direction == 'sent' %}<span class="badge badge-sent">송신</span>
+            {% elif m.mail_direction == 'received' %}<span class="badge badge-received">수신</span>
+            {% else %}<span class="badge badge-unknown">미분류</span>{% endif %}
+          </td>
+          <td class="date-cell">{{ m.display_mail_at|date:"Y-m-d H:i"|default:"-" }}</td>
+          <td class="address-cell">
+            {{ m.from_display|join:', '|default:'-' }}
+          </td>
+          <td class="address-cell">
+            {{ m.to_display|join:', '|default:'-' }}
+          </td>
+          <td class="subject-cell"><a href="{% url 'mailarchive:detail' m.id %}{% if filters.keyword %}?q={{ filters.keyword|urlencode }}{% endif %}">{{ m.subject|default:'(제목 없음)' }}</a></td>
+          <td class="attachment-cell">{% if m.attachment_count %}<span class="paperclip" aria-hidden="true"></span>{{ m.attachment_count }}{% else %}-{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state"><strong>검색 결과가 없습니다.</strong><span>검색 조건을 변경해 다시 시도해 주세요.</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="pagination" aria-label="검색 결과 페이지">
+    {% if page.has_previous %}
+      <a href="?{% if query_string %}{{ query_string }}&{% endif %}page=1" aria-label="첫 페이지">«</a>
+      <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page.previous_page_number }}" aria-label="이전 페이지">‹</a>
+    {% else %}<span class="disabled">«</span><span class="disabled">‹</span>{% endif %}
+
+    {% for number in page_window %}
+      {% if number == page.number %}<span class="active" aria-current="page">{{ number }}</span>
+      {% else %}<a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ number }}">{{ number }}</a>{% endif %}
+    {% endfor %}
+
+    {% if page.has_next %}
+      <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page.next_page_number }}" aria-label="다음 페이지">›</a>
+      <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page.paginator.num_pages }}" aria-label="마지막 페이지">»</a>
+    {% else %}<span class="disabled">›</span><span class="disabled">»</span>{% endif %}
+  </nav>
+  <p class="page-status">{{ page.number }} / {{ page.paginator.num_pages }} 페이지</p>
+  {% endif %}
+</section>
+{% endblock %}
