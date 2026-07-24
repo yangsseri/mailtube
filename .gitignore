@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtualenv
+.venv/
+venv/
+
+# Environment
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+logs/
+*.log
+
+# Runtime
+media/
+uploads/
+backup/
+tmp/
+
+# Database
+*.sqlite3
+
+# Python cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build
+dist/
+build/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# OpenSearch
+opensearch/data/
+opensearch/logs/
+
+# PostgreSQL
+postgres/data/
+
+# Release
+release/*.zip
+release/*.sha256
